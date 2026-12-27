@@ -203,6 +203,7 @@ export const getRoomMessages = async (req: Request, res: Response) => {
                 file_name AS "fileName",
                 file_type AS "fileType",
                 file_size AS "fileSize",
+                is_delivered AS "isDelivered",
                 is_read AS "isRead",
                 sync_version AS "syncVersion",
                 sent_at AS "sentAt"
@@ -216,6 +217,43 @@ export const getRoomMessages = async (req: Request, res: Response) => {
 
     } catch (err) {
         console.error(err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const markMessageDelivered = async (req: Request, res: Response) => {
+    const { messageId } = req.params;
+    const userId = (req as any).user?.id;
+
+    if (!messageId || !userId) {
+        return res.status(400).json({ message: 'messageId is required' });
+    }
+
+    try {
+        const result = await db.query(
+            `UPDATE chat_messages cm
+             SET is_delivered = true
+             FROM chat_rooms cr
+             WHERE cm.id = $1
+               AND cr.id = cm.room_id
+               AND cm.sender_id != $2
+               AND (cr.patient_id = $2 OR cr.doctor_id = $2)
+               AND cm.is_delivered = false
+             RETURNING cm.sender_id, cm.room_id`,
+            [messageId, userId]
+        );
+
+        if (result.rows.length > 0) {
+            const { sender_id, room_id } = result.rows[0];
+            await sendToUser(sender_id, 'chat:delivered', {
+                messageId,
+                roomId: room_id,
+            });
+        }
+
+        return res.status(200).json({ ok: true });
+    } catch (err) {
+        console.error('markMessageDelivered error:', err);
         return res.status(500).json({ message: 'Server error' });
     }
 };

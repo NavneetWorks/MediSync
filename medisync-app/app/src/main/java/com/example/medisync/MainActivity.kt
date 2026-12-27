@@ -110,6 +110,11 @@ class MainActivity : ComponentActivity() {
                         notificationManager.stopListening()
                         ChatWebSocketManager.disconnect()
                     }
+                    ChatWebSocketManager.state.collect { wsState ->
+                        if (wsState == ChatWebSocketManager.State.CONNECTED) {
+                            notificationManager.startListening(scope)
+                        }
+                    }
                 }
 
                 NavHost(

@@ -256,9 +256,26 @@ async function handleMessage(ws: Socket, type: string, data: any) {
             await sendToUser(targetId,'chat:typing',{ roomId: data.roomId ,userId:uid,isTyping:data.isTyping})
             break
         }
+        case 'chat:delivered': {
+            const r = await db.query(
+                `UPDATE chat_messages
+                 SET is_delivered = true
+                 WHERE id = $1 AND room_id = $2 AND sender_id != $3 AND is_delivered = false
+                 RETURNING sender_id`,
+                [data.messageId, data.roomId, uid]
+            )
+            if (r.rows.length > 0) {
+                const originalSenderId = r.rows[0].sender_id;
+                await sendToUser(originalSenderId, 'chat:delivered', {
+                    messageId: data.messageId,
+                    roomId: data.roomId
+                })
+            }
+            break
+        }
         case 'chat:read': {
             const r = await db.query(
-                `UPDATE chat_messages SET is_read = true WHERE id = $1 AND room_id = $2
+                `UPDATE chat_messages SET is_read = true, is_delivered = true WHERE id = $1 AND room_id = $2
                  returning sender_id`,
                 [data.messageId, data.roomId]
             )

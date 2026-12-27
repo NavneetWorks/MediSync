@@ -26,6 +26,9 @@ interface ChatMessageDao {
     @Query("UPDATE chat_messages_table SET status = 'READ' WHERE id = :messageId")
     suspend fun markSingleMessageAsRead(messageId: String)
 
+    @Query("UPDATE chat_messages_table SET status = 'DELIVERED' WHERE id = :messageId AND status IN ('PENDING', 'SENT')")
+    suspend fun markSingleMessageAsDelivered(messageId: String)
+
 
 
     @Query("UPDATE chat_messages_table SET status = :newStatus WHERE id = :messageId")

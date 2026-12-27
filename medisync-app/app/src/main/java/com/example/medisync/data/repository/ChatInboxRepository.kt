@@ -55,6 +55,9 @@ data class MessageDto(
     @SerializedName("fileSize")
     val fileSize: Long? = null,
 
+    @SerializedName("isDelivered")
+    val isDelivered: Boolean = false,
+
     @SerializedName("isRead")
     val isRead: Boolean,
 
@@ -294,7 +297,11 @@ class ChatInboxRepository(
                         fileName = msg.fileName,
                         fileType = msg.fileType,
                         fileSize = msg.fileSize,
-                        status = if(msg.isRead) "READ" else "DELIVERED",
+                        status = when {
+                            msg.isRead -> "READ"
+                            msg.isDelivered -> "DELIVERED"
+                            else -> "SENT"
+                        },
                         sentAt = msg.sentAt,
                         syncVersion = msg.syncVersion ?: 0L
                     )
@@ -357,6 +364,10 @@ class ChatInboxRepository(
 
     suspend fun markMessageAsReadLocally(messageId: String) {
         chatMessageDao.markSingleMessageAsRead(messageId)
+    }
+
+    suspend fun markMessageAsDeliveredLocally(messageId: String) {
+        chatMessageDao.markSingleMessageAsDelivered(messageId)
     }
 //    suspend fun resendAllPendingMessages(){
 //        val pendingMessages = chatMessageDao.getAllPendingMessages()

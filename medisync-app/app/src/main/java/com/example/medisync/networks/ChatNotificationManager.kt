@@ -101,6 +101,10 @@ class ChatNotificationManager(
                         syncVersion = syncVersion
                     )
                      repository.insertIncomingMessage(incomingMessage)
+                     ChatWebSocketManager.send(
+                         "chat:delivered",
+                         mapOf("messageId" to serverId, "roomId" to roomId)
+                     )
                  }
             }
             "chat:ack" ->{
@@ -140,6 +144,11 @@ class ChatNotificationManager(
                 repository.upsertMessage(myMessage)
 
 
+            }
+
+            "chat:delivered" -> {
+                val messageId = data["messageId"]?.jsonPrimitive?.content ?: return
+                repository.markMessageAsDeliveredLocally(messageId)
             }
 
             "chat:read" -> {

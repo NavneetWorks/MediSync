@@ -237,6 +237,7 @@ CREATE TABLE IF NOT EXISTS chat_messages
     file_name    TEXT,
     file_type    TEXT,
     file_size    BIGINT,
+    is_delivered BOOLEAN   DEFAULT FALSE,
     is_read      BOOLEAN   DEFAULT FALSE,
     sync_version BIGSERIAL,
     sent_at      TIMESTAMPTZ DEFAULT NOW(),

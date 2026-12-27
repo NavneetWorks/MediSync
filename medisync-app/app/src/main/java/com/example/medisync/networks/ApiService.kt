@@ -142,6 +142,12 @@ interface ApiService {
         @Query("since") lastTimestamp: String? = null
     ): Response<List<MessageDto>>
 
+    @POST("api/chat/messages/{messageId}/delivered")
+    suspend fun markMessageDelivered(
+        @Header("Authorization") token: String,
+        @Path("messageId") messageId: String
+    ): Response<Unit>
+
     
     @GET("api/slots/regular")
     suspend fun getRegularSlots(

@@ -56,6 +56,22 @@ class MediSyncFirebaseMessagingService : FirebaseMessagingService() {
             body = body,
             data = message.data
         )
+        if (message.data["type"] == "chat_message") {
+            val messageId = message.data["messageId"]
+            if (!messageId.isNullOrBlank()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    val jwt = TokenManager.getToken(applicationContext) ?: return@launch
+                    runCatching {
+                        RetrofitInstance.api.markMessageDelivered(
+                            token = "Bearer $jwt",
+                            messageId = messageId
+                        )
+                    }.onFailure {
+                        Log.e("FCM", "Failed to send delivered ACK for $messageId", it)
+                    }
+                }
+            }
+        }
         if (message.data["type"] == "appointment_booked") {
             CoroutineScope(Dispatchers.IO).launch {
                 val app = applicationContext as MediSyncApplication
