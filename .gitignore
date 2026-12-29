@@ -1,6 +1,7 @@
 node_modules/
 server/node_modules/
 .env
+.env.production
 server/.env
 firebase-admin-key.json
 .gradle

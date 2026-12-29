@@ -1,6 +1,7 @@
 import express from 'express'
 import dotenv from 'dotenv'
-import { createServer } from 'http'
+import http, { createServer } from 'http'
+import https from 'https'
 import db from './src/config/db'
 import appointmentRoutes from './src/routes/appointment.route'
 import { initChatWebSocket } from './src/websocket/chat.ws'
@@ -69,3 +70,27 @@ const PORT = Number(process.env.PORT) || 3000
 server.listen(PORT,'0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`)
 })
+
+// Render free tier keep-alive self-ping (pings every 14 minutes)
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL
+if (RENDER_EXTERNAL_URL) {
+    const FOURTEEN_MINUTES = 14 * 60 * 1000
+    const clientLib = RENDER_EXTERNAL_URL.startsWith('https') ? https : http
+    const pingUrl = `${RENDER_EXTERNAL_URL.replace(/\/+$/, '')}/health`
+
+    const pingTimer = setInterval(() => {
+        try {
+            const req = clientLib.get(pingUrl, { timeout: 10000 }, (res) => {
+                res.resume()
+                if (res.statusCode !== 200) {
+                    console.warn(`[Keep-Alive] Unexpected status ${res.statusCode}`)
+                }
+            })
+            req.on('timeout', () => req.destroy(new Error('timeout')))
+            req.on('error', (err) => console.warn('[Keep-Alive] Self-ping failed:', err.message))
+        } catch (err: any) {
+            console.warn('[Keep-Alive] Self-ping failed:', err?.message || err)
+        }
+    }, FOURTEEN_MINUTES)
+    pingTimer.unref()
+}
